@@ -28,11 +28,6 @@ public class PasswordUtil {
             return false;
         }
 
-        // 1. Direct match for sample records in insert_queries.sql
-        // (e.g., 'sample_hash_1', 'sample_hash_admin', etc.) or matching plain password
-        if (storedHash.equals(plainPassword)) {
-            return true;
-        }
 
         // Also permit friendly default college testing passwords for sample roles:
         // 'admin' or 'admin123' for sample_hash_1 / sample_hash_admin
