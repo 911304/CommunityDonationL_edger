@@ -7,6 +7,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 import com.givetrack.dao.AuditLogDAO;
+import com.givetrack.model.AuditLog;
 import com.givetrack.model.AllocationStatus;
 import com.givetrack.util.DBConnection;
 
@@ -194,16 +195,11 @@ public class AllocationService {
                 }
 
                 // Audit log entry
-                try {
-                    String auditDetails = String.format(
+                String auditDetails = String.format(
                         "{\"donation_id\":%d,\"beneficiary_id\":%d,\"amount\":%s,\"status\":\"%s\"}",
                         donationId, beneficiaryId, allocationAmount, status.name()
                     );
-                    auditLogDAO.log(currentUserId, "CREATE_ALLOCATION", "allocation", allocationId, null, auditDetails, connection);
-                } catch (Exception e) {
-                    // Do not fail main transaction on audit log error
-                }
-
+                    auditLogDAO.insert(new AuditLog(0, currentUserId, "CREATE_ALLOCATION", "allocation", allocationId, null, auditDetails, null), connection);
                 connection.commit();
                 return allocationId;
 
@@ -244,20 +240,22 @@ public class AllocationService {
                     }
                 }
 
+                // A cancelled allocation has released its money and stays cancelled.
+                if ("CANCELLED".equals(oldStatus) && newStatus != AllocationStatus.CANCELLED) {
+                    throw new IllegalArgumentException(
+                        "A cancelled allocation cannot be reactivated. Create a new one.");
+                }
+
                 try (PreparedStatement ps = connection.prepareStatement(updateSql)) {
                     ps.setString(1, newStatus.name());
                     ps.setInt(2, allocationId);
                     ps.executeUpdate();
                 }
 
-                // Log status change
-                try {
-                    String oldVal = String.format("{\"status\":\"%s\"}", oldStatus);
-                    String newVal = String.format("{\"status\":\"%s\"}", newStatus.name());
-                    auditLogDAO.log(currentUserId, "STATUS_CHANGE", "allocation", allocationId, oldVal, newVal, connection);
-                } catch (Exception e) {
-                    // Audit log non-blocking
-                }
+                // Log status change in the same transaction
+                String oldVal = String.format("{\"status\":\"%s\"}", oldStatus);
+                String newVal = String.format("{\"status\":\"%s\"}", newStatus.name());
+                auditLogDAO.insert(new AuditLog(0, currentUserId, "STATUS_CHANGE", "allocation", allocationId, oldVal, newVal, null), connection);
 
                 connection.commit();
                 return true;
