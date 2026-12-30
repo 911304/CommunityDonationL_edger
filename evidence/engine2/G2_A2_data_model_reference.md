@@ -54,3 +54,31 @@ Engine 2 uses the database relationships and stored records to validate allocati
 ## 7. Conclusion
 
 The relational data model connects donors, donations, beneficiaries and allocations. These relationships help Engine 2 apply business rules and maintain accurate fund allocation records.
+
+## 8. ER Diagram (keys and relationships)
+
+```mermaid
+erDiagram
+  DONOR ||--o{ DONATION : makes
+  ADMIN ||--o{ DONATION : records
+  DONATION ||--o{ ALLOCATION : funds
+  BENEFICIARY ||--o{ ALLOCATION : receives
+  ADMIN ||--o{ ALLOCATION : records
+  APP_USER ||--o{ AUDIT_LOG : generates
+  DONOR { int donor_id PK }
+  ADMIN { int admin_id PK }
+  APP_USER { int user_id PK }
+  BENEFICIARY { int beneficiary_id PK }
+  DONATION { int donation_id PK
+    int donor_id FK
+    int admin_id FK
+    decimal amount "CHECK > 0" }
+  ALLOCATION { int allocation_id PK
+    int donation_id FK
+    int beneficiary_id FK
+    int admin_id FK
+    decimal amount "CHECK > 0"
+    enum status }
+  AUDIT_LOG { int audit_id PK
+    int user_id FK }
+```

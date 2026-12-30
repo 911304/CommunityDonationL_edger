@@ -1,84 +1,15 @@
-\# G2 – A4: Workflow Complexity
+# G2 - A4: Workflow Design and Complexity
 
+**Project:** Community Donation Ledger with Allocation Tracking
+**Responsibility:** Engine 2 - Logic & Rule
 
+## Allocation algorithm
+1. Reject an empty purpose or an amount that is not positive.
+2. Start a transaction and lock the donation row (`SELECT ... FOR UPDATE`).
+3. Check that the donation, beneficiary and admin exist.
+4. Sum the non-cancelled allocations of that donation.
+5. Reject if the amount exceeds donation minus that sum.
+6. Insert the allocation and the audit row, then commit. Any failure rolls back.
 
-\*\*Project Title:\*\* Community Donation Ledger with Allocation Tracking
-
-
-
-\*\*Assigned Responsibility:\*\* Engine 2 – Logic \& Rule
-
-
-
-\## 1. Introduction
-
-
-
-Workflow complexity describes the steps and rules involved in processing donation and fund allocation transactions in the Community Donation Ledger.
-
-
-
-\## 2. Donation Workflow
-
-
-
-1\. Receive donor and donation details.
-
-2\. Check that all required fields are entered.
-
-3\. Validate that the donation amount is greater than zero.
-
-4\. Verify the donor record.
-
-5\. Save the donation details in the database.
-
-6\. Display a success or error message.
-
-
-
-\## 3. Allocation Workflow
-
-
-
-1\. Receive donation ID, beneficiary ID, allocation amount and purpose.
-
-2\. Check that all required details are provided.
-
-3\. Verify that the donation exists.
-
-4\. Verify that the beneficiary exists.
-
-5\. Check that the allocation amount is greater than zero.
-
-6\. Calculate the available donation balance.
-
-7\. Check whether the requested amount is within the available balance.
-
-8\. Save the allocation if all validations pass.
-
-9\. Update the allocation status.
-
-10\. Display the result to the user.
-
-
-
-\## 4. Business Rules
-
-
-
-\- Allocation amount must be greater than zero.
-
-\- Allocation must not exceed the available donation balance.
-
-\- A valid donor and beneficiary must exist.
-
-\- Required fields cannot be empty.
-
-\- Allocation status must be valid.
-
-\- Cancelled allocations should not be counted as active allocated funds.
-
-
-
-\## 5. Balance
-
+## Complexity
+Let k be the number of allocations on one donation. Primary-key lookups are O(log n). With the index on `allocation.donation_id` (created for the foreign key), summing is O(log n + k). Time is O(log n + k); extra application memory is O(1). Requests on the same donation wait for the lock, so they run one at a time.

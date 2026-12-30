@@ -58,3 +58,15 @@ Engine 2 handles the following operations:
 
 | Update Status | Allocation ID and status | Updated status
 
+
+
+## 4. Error Cases
+
+| Case | Exception | HTTP / code |
+|---|---|---|
+| Amount null, zero or negative | IllegalArgumentException | 400 VALIDATION_ERROR |
+| Purpose empty | IllegalArgumentException | 400 VALIDATION_ERROR |
+| Donation, beneficiary or admin not found | IllegalArgumentException | 400 VALIDATION_ERROR |
+| Amount above remaining balance | IllegalArgumentException, rollback | 400 VALIDATION_ERROR |
+| Reactivating a cancelled allocation | IllegalArgumentException, rollback | 400 VALIDATION_ERROR |
+| Database or audit write failure | SQLException, rollback | 500 DB_ERROR |
